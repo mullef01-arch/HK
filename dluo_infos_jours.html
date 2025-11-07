@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Informations DLUO et Coding</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f2f4f8;
+      margin: 0;
+      padding: 40px;
+    }
+    .container {
+      background-color: #ffffff;
+      border-radius: 12px;
+      max-width: 500px;
+      margin: auto;
+      padding: 30px 40px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #2c3e50;
+    }
+    .section {
+      margin-bottom: 25px;
+    }
+    .label {
+      font-weight: bold;
+      color: #34495e;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .value {
+      font-size: 1.2em;
+      color: #2c3e50;
+      background-color: #ecf0f1;
+      padding: 10px 15px;
+      border-radius: 8px;
+      display: inline-block;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 30px;
+      font-size: 0.9em;
+      color: #95a5a6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Informations Produit</h1>
+
+    <div class="section">
+      <span class="label">📅 Date actuelle :</span>
+      <span class="value" id="currentDate"></span>
+    </div>
+
+    <div class="section">
+      <span class="label">🕐 DLUO +6 mois :</span>
+      <span class="value" id="dluo6"></span>
+    </div>
+
+    <div class="section">
+      <span class="label">🗓️ Semaine DLUO +6 mois :</span>
+      <span class="value" id="dluo6Week"></span>
+    </div>
+
+    <div class="section">
+      <span class="label">🕘 DLUO +9 mois :</span>
+      <span class="value" id="dluo9"></span>
+    </div>
+
+    <div class="section">
+      <span class="label">🗓️ Semaine DLUO +9 mois :</span>
+      <span class="value" id="dluo9Week"></span>
+    </div>
+
+    <div class="section">
+      <span class="label">🔢 Code de lot (coding) :</span>
+      <span class="value" id="coding"></span>
+    </div>
+
+    <div class="footer">
+      Généré automatiquement le <span id="footerDate"></span>
+    </div>
+  </div>
+
+  <script>
+    function updateInfo() {
+      const now = new Date();
+      const currentDate = now.toLocaleDateString('fr-FR');
+
+      // Calcul des DLUO en jours fixes
+      const dluo6 = new Date(now.getTime() + (182 * 24 * 60 * 60 * 1000)); // +182 jours
+      const dluo9 = new Date(now.getTime() + (273 * 24 * 60 * 60 * 1000)); // +273 jours
+
+      const dluo6Date = dluo6.toLocaleDateString('fr-FR');
+      const dluo9Date = dluo9.toLocaleDateString('fr-FR');
+
+      // Fonction pour semaine/année
+      function getWeekYear(date) {
+        const janFirst = new Date(date.getFullYear(), 0, 1);
+        const days = Math.floor((date - janFirst) / (24 * 60 * 60 * 1000));
+        const week = Math.ceil((days + janFirst.getDay() + 1) / 7);
+        return {
+          week: week.toString().padStart(2, '0'),
+          year: date.getFullYear().toString().slice(-2)
+        };
+      }
+
+      const dluo6Info = getWeekYear(dluo6);
+      const dluo9Info = getWeekYear(dluo9);
+
+      // Coding (inchangé)
+      const breweryCode = "3";
+      const yearCode = now.getFullYear().toString().slice(-1);
+      const startOfYear = new Date(now.getFullYear(), 0, 0);
+      const diff = now - startOfYear + ((startOfYear.getTimezoneOffset() - now.getTimezoneOffset()) * 60 * 1000);
+      const dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const weekNumber = Math.ceil((((now - startOfYear) / 86400000) + startOfYear.getDay() + 1) / 7).toString().padStart(2, '0');
+      const julianDay = dayOfYear.toString().padStart(3, '0');
+      const hours = now.getHours().toString().padStart(2, '0');
+      const minutes = now.getMinutes().toString().padStart(2, '0');
+      const coding = `${breweryCode}${yearCode}${weekNumber}${julianDay} ${hours}:${minutes}`;
+
+      // Affichage
+      document.getElementById('currentDate').textContent = currentDate;
+      document.getElementById('dluo6').textContent = dluo6Date;
+      document.getElementById('dluo9').textContent = dluo9Date;
+      document.getElementById('dluo6Week').textContent = `${dluo6Info.week}/${dluo6Info.year}`;
+      document.getElementById('dluo9Week').textContent = `${dluo9Info.week}/${dluo9Info.year}`;
+      document.getElementById('coding').textContent = coding;
+      document.getElementById('footerDate').textContent = currentDate;
+    }
+
+    updateInfo();
+    setInterval(updateInfo, 60000);
+  </script>
+</body>
+</html>
