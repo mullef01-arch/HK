@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculateur de Fûts - Vidange de Ligne</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+
+    .container {
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(10px);
+        padding: 30px;
+        border-radius: 22px;
+        width: 540px;
+        box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+        max-height: 94vh;
+        overflow-y: auto;
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 18px;
+        font-size: 24px;
+    }
+
+    label {
+        font-weight: bold;
+        display: block;
+        margin-top: 12px;
+        font-size: 15px;
+    }
+
+    input[type=number], select {
+        width: 100%;
+        padding: 10px;
+        margin-top: 5px;
+        border-radius: 10px;
+        border: none;
+        font-size: 15px;
+    }
+
+    .checkbox-group {
+        margin-top: 18px;
+    }
+
+    .checkbox-item {
+        margin: 6px 0;
+        display: flex;
+        align-items: center;
+        font-size: 14px;
+    }
+
+    .checkbox-item input {
+        margin-right: 10px;
+        transform: scale(1.1);
+    }
+
+    .results {
+        margin-top: 25px;
+        display: grid;
+        gap: 12px;
+    }
+
+    .card {
+        background: rgba(0,0,0,0.35);
+        padding: 15px;
+        border-radius: 16px;
+        text-align: center;
+    }
+
+    .card-title {
+        font-size: 13px;
+        opacity: 0.85;
+        margin-bottom: 6px;
+    }
+
+    .card-value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #00ffcc;
+    }
+
+    .big {
+        font-size: 36px;
+        color: #ffd166;
+    }
+
+    .negative {
+        color: #ff4d4d !important;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🍺 Calculateur de Fûts</h1>
+
+    <label>Volume TBF (hL)</label>
+    <input type="number" id="tbf" step="0.01" oninput="calculer()">
+
+    <label>Volume Bac Tampon (hL)</label>
+    <input type="number" id="bac" step="0.01" oninput="calculer()">
+
+    <label>Type de fût</label>
+    <select id="typeFut" onchange="mettreAJourLigne(); calculer();">
+        <option value="30L">30L</option>
+        <option value="20L">20L</option>
+        <option value="20LDavid">20L David</option>
+    </select>
+
+    <div class="checkbox-group">
+        <label><strong>Fûts déjà sur la ligne :</strong></label>
+        <div id="ligneContainer"></div>
+    </div>
+
+    <div class="results">
+        <div class="card">
+            <div class="card-title">Volume Total</div>
+            <div class="card-value" id="volumeTotal">0 hL</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Nombre de Fûts à Produire</div>
+            <div class="card-value big" id="nbFuts">0</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Palettes</div>
+            <div class="card-value" id="nbPalettes">0</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Piles</div>
+            <div class="card-value" id="nbPiles">0</div>
+        </div>
+    </div>
+</div>
+
+<script>
+const configurations = {
+    "30L": [
+        { label: "Table → Robot dépal", value: 128 },
+        { label: "Robot dépal → Laveuse", value: 98 },
+        { label: "Dans la laveuse", value: 25 },
+        { label: "Entrée lignes", value: 0 },
+        { label: "Sur les lignes", value: 28 }
+    ],
+    "20L": [
+        { label: "Table → Robot dépal", value: 128 },
+        { label: "Robot dépal → Laveuse", value: 98 },
+        { label: "Dans la laveuse", value: 25 },
+        { label: "Entrée lignes", value: 0 },
+        { label: "Sur les lignes", value: 28 }
+    ],
+    "20LDavid": [
+        { label: "Table → Robot dépal", value: 252 },
+        { label: "Robot dépal → Laveuse", value: 140 },
+        { label: "Dans la laveuse", value: 41 },
+        { label: "Entrée lignes", value: 29 },
+        { label: "Sur les lignes", value: 28 }
+    ]
+};
+
+function mettreAJourLigne() {
+    const type = document.getElementById("typeFut").value;
+    const container = document.getElementById("ligneContainer");
+    container.innerHTML = "";
+
+    configurations[type].forEach(item => {
+        const div = document.createElement("div");
+        div.className = "checkbox-item";
+        div.innerHTML = `<input type="checkbox" value="${item.value}" onchange="calculer()"> ${item.label} (${item.value} fûts)`;
+        container.appendChild(div);
+    });
+}
+
+function calculer() {
+    const tbf = parseFloat(document.getElementById("tbf").value) || 0;
+    const bac = parseFloat(document.getElementById("bac").value) || 0;
+    const type = document.getElementById("typeFut").value;
+
+    const volumeTotalHecto = tbf + bac;
+    const volumeLitres = volumeTotalHecto * 100;
+
+    let volumeParFut, futsParPalette, palettesParPile;
+
+    if (type === "30L") {
+        volumeParFut = 30.1;
+        futsParPalette = 8;
+        palettesParPile = 4;
+    } else if (type === "20L") {
+        volumeParFut = 20.1;
+        futsParPalette = 8;
+        palettesParPile = 4;
+    } else {
+        volumeParFut = 20.1;
+        futsParPalette = 18;
+        palettesParPile = 2;
+    }
+
+    let futsExistants = 0;
+    document.querySelectorAll('#ligneContainer input').forEach(cb => {
+        if (cb.checked) futsExistants += parseInt(cb.value);
+    });
+
+    const nbFutsTheorique = Math.ceil(volumeLitres / volumeParFut);
+    const nbFuts = nbFutsTheorique - futsExistants;
+
+    const nbPalettes = nbFuts !== 0 ? Math.ceil(nbFuts / futsParPalette) : 0;
+    const nbPiles = nbPalettes !== 0 ? Math.ceil(nbPalettes / palettesParPile) : 0;
+
+    document.getElementById("volumeTotal").innerText = volumeTotalHecto.toFixed(2) + " hL";
+
+    const nbFutsElement = document.getElementById("nbFuts");
+    nbFutsElement.innerText = nbFuts;
+
+    if (nbFuts < 0) {
+        nbFutsElement.classList.add("negative");
+    } else {
+        nbFutsElement.classList.remove("negative");
+    }
+
+    document.getElementById("nbPalettes").innerText = nbPalettes;
+    document.getElementById("nbPiles").innerText = nbPiles;
+}
+
+mettreAJourLigne();
+</script>
+
+</body>
+</html>
