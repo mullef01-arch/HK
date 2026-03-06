@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculateur de Fûts - Combiné Animé</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    margin:0;
+}
+.container{
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(10px);
+    padding:28px; /* légèrement réduit pour compenser le scale */
+    border-radius:22px;
+    width:540px;
+    box-shadow:0 12px 35px rgba(0,0,0,0.5);
+    max-height:94vh;
+    min-height:700px;
+    overflow:hidden; /* plus de scrollbar */
+    transition:height 0.3s ease;
+    transform: scale(0.99); /* réduction de 1% */
+    transform-origin: top center;
+}
+h1{
+    text-align:center;
+    margin-bottom:16px;
+    font-size:23px;
+}
+.toggle-btn{
+    margin-bottom:14px;
+    padding:7px 11px;
+    background:#00ffcc;
+    color:#0f2027;
+    font-weight:bold;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    display:block;
+    margin-left:auto;
+    margin-right:auto;
+    font-size:13px;
+    transition:background 0.3s;
+}
+.toggle-btn:hover{
+    background:#00d6b0;
+}
+label{
+    font-weight:bold;
+    display:block;
+    margin-top:11px;
+    font-size:14px;
+}
+input[type=number], select{
+    width:100%;
+    padding:9px;
+    margin-top:4px;
+    border-radius:10px;
+    border:none;
+    font-size:14px;
+}
+.checkbox-group{
+    margin-top:16px;
+    display:flex;
+    justify-content:space-between;
+}
+.checkbox-list{
+    flex:1;
+}
+.checkbox-item{
+    margin:5px 0;
+    display:flex;
+    align-items:center;
+    font-size:13px;
+}
+.checkbox-item input{
+    margin-right:8px;
+    transform: scale(1.05);
+}
+.checkbox-buttons{
+    display:flex;
+    flex-direction:column;
+    margin-left:12px;
+    gap:5px;
+}
+.checkbox-buttons button{
+    padding:5px 9px;
+    border:none;
+    border-radius:8px;
+    background:#ffd166;
+    color:#0f2027;
+    font-weight:bold;
+    cursor:pointer;
+}
+.checkbox-buttons button:hover{
+    background:#ffc44d;
+}
+.results{
+    margin-top:22px;
+    display:grid;
+    gap:10px;
+}
+.card{
+    background: rgba(0,0,0,0.35);
+    padding:13px;
+    border-radius:16px;
+    text-align:center;
+}
+.card-title{
+    font-size:12px;
+    opacity:0.85;
+    margin-bottom:5px;
+}
+.card-value{
+    font-size:22px;
+    font-weight:bold;
+    color:#00ffcc;
+}
+.big{
+    font-size:32px;
+    color:#ffd166;
+}
+.negative{
+    color:#ff4d4d !important;
+}
+#credits{
+    text-align:center;
+    font-size:9px;
+    opacity:0.5;
+    margin-top:8px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>📦 Calculateur de Fûts - Combiné</h1>
+
+<button class="toggle-btn" onclick="toggleMode()">Mode : <span id="modeLabel">Quota Palettes</span></button>
+
+<label>Type de fût</label>
+<select id="typeFut" onchange="mettreAJourLigne(); calculer();">
+    <option value="30L">30L</option>
+    <option value="20L">20L</option>
+    <option value="20LDavid">20L David</option>
+</select>
+
+<div id="quotaSection">
+    <label>Quota palettes</label>
+    <input type="number" id="quota" oninput="calculer()">
+
+    <label>Palettes déjà produites</label>
+    <input type="number" id="produites" oninput="calculer()">
+</div>
+
+<div id="hectoSection" style="display:none;">
+    <label>Volume TBF (hL)</label>
+    <input type="number" id="tbf" step="0.01" oninput="calculer()">
+
+    <label>Volume Bac Tampon (hL)</label>
+    <input type="number" id="bac" step="0.01" oninput="calculer()">
+</div>
+
+<div class="checkbox-group">
+    <div class="checkbox-list" id="ligneContainer"></div>
+    <div class="checkbox-buttons">
+        <button onclick="cocherToutes()">Cocher tout</button>
+        <button onclick="resetLigne()">Reset ligne</button>
+    </div>
+</div>
+
+<div class="results">
+<div class="card" id="volumeTotalCard">
+    <div class="card-title">Volume Total</div>
+    <div class="card-value" id="volumeTotal">0 hL</div>
+</div>
+<div class="card">
+    <div class="card-title" id="futsTitle">Fûts restants à soutirer</div>
+    <div class="card-value big" id="futsRestants">0</div>
+</div>
+<div class="card">
+    <div class="card-title" id="palettesTitle">Palettes restantes à mettre</div>
+    <div class="card-value" id="palettesRestantes">0</div>
+</div>
+<div class="card">
+    <div class="card-title" id="pilesTitle">Piles restantes à mettre</div>
+    <div class="card-value" id="pilesRestantes">0</div>
+</div>
+</div>
+
+<div id="credits">Créé par Muller Fabien & ChatGPT</div>
+
+</div>
+
+<script>
+const configurationsBase={
+    "30L":[
+        {label:"Table → Robot dépal",value:128},
+        {label:"Robot dépal → Laveuse",value:98},
+        {label:"Dans la laveuse",value:25},
+        {label:"Entrée lignes",value:0},
+        {label:"Sur les lignes",value:28}
+    ],
+    "20L":[
+        {label:"Table → Robot dépal",value:128},
+        {label:"Robot dépal → Laveuse",value:98},
+        {label:"Dans la laveuse",value:25},
+        {label:"Entrée lignes",value:0},
+        {label:"Sur les lignes",value:28}
+    ],
+    "20LDavid":[
+        {label:"Table → Robot dépal",value:252},
+        {label:"Robot dépal → Laveuse",value:140},
+        {label:"Dans la laveuse",value:41},
+        {label:"Entrée lignes",value:29},
+        {label:"Sur les lignes",value:28}
+    ]
+};
+
+const configurationsQuota={
+    "30L":[
+        {label:"Table → Robot dépal",value:128},
+        {label:"Robot dépal → Laveuse",value:98},
+        {label:"Dans la laveuse",value:25},
+        {label:"Entrée lignes",value:0},
+        {label:"Sur les lignes",value:28},
+        {label:"Sortie lignes → Palettiseur",value:0},
+        {label:"Table dépose → Signode",value:40}
+    ],
+    "20L":[
+        {label:"Table → Robot dépal",value:128},
+        {label:"Robot dépal → Laveuse",value:98},
+        {label:"Dans la laveuse",value:25},
+        {label:"Entrée lignes",value:0},
+        {label:"Sur les lignes",value:28},
+        {label:"Sortie lignes → Palettiseur",value:0},
+        {label:"Table dépose → Signode",value:40}
+    ],
+    "20LDavid":[
+        {label:"Table → Robot dépal",value:252},
+        {label:"Robot dépal → Laveuse",value:140},
+        {label:"Dans la laveuse",value:41},
+        {label:"Entrée lignes",value:29},
+        {label:"Sur les lignes",value:28},
+        {label:"Sortie lignes → Palettiseur",value:0},
+        {label:"Table dépose → Signode",value:90}
+    ]
+};
+
+let mode="quota";
+
+function toggleMode(){
+    if(mode==="quota"){
+        mode="hecto";
+        document.getElementById("quotaSection").style.display="none";
+        document.getElementById("hectoSection").style.display="block";
+        document.getElementById("modeLabel").innerText="Volume Hectolitres";
+    } else {
+        mode="quota";
+        document.getElementById("quotaSection").style.display="block";
+        document.getElementById("hectoSection").style.display="none";
+        document.getElementById("modeLabel").innerText="Quota Palettes";
+    }
+    mettreAJourLigne();
+    calculer();
+}
+
+function mettreAJourLigne(){
+    const type=document.getElementById("typeFut").value;
+    const container=document.getElementById("ligneContainer");
+    container.innerHTML="";
+
+    const config=mode==="quota"?configurationsQuota[type]:configurationsBase[type];
+
+    config.forEach(item=>{
+        const div=document.createElement("div");
+        div.className="checkbox-item";
+        div.innerHTML=`<input type="checkbox" value="${item.value}" onchange="calculer()"> ${item.label} (${item.value} fûts)`;
+        container.appendChild(div);
+    });
+}
+
+function calculer(){
+    const type=document.getElementById("typeFut").value;
+    let futsParPalette, palettesParPile;
+
+    if(type==="20LDavid"){futsParPalette=18; palettesParPile=2;} 
+    else{futsParPalette=8; palettesParPile=4;}
+
+    let futsRestants;
+    let volumeTotal=0;
+
+    if(mode==="quota"){
+        document.getElementById("volumeTotalCard").style.display="none";
+        document.getElementById("futsTitle").innerText="Fûts restants";
+        document.getElementById("palettesTitle").innerText="Palettes restantes";
+        document.getElementById("pilesTitle").innerText="Piles restantes";
+
+        const quota=parseInt(document.getElementById("quota").value)||0;
+        const produites=parseInt(document.getElementById("produites").value)||0;
+        const quotaFuts=quota*futsParPalette;
+        const futsProduits=produites*futsParPalette;
+        let futsLigne=0;
+        document.querySelectorAll('#ligneContainer input').forEach(cb=>{if(cb.checked)futsLigne+=parseInt(cb.value);});
+        futsRestants=quotaFuts-futsProduits-futsLigne;
+    } else {
+        document.getElementById("volumeTotalCard").style.display="block";
+        document.getElementById("futsTitle").innerText="Fûts restants à soutirer";
+        document.getElementById("palettesTitle").innerText="Palettes restantes à mettre";
+        document.getElementById("pilesTitle").innerText="Piles restantes à mettre";
+
+        const tbf=parseFloat(document.getElementById("tbf").value)||0;
+        const bac=parseFloat(document.getElementById("bac").value)||0;
+        volumeTotal=tbf+bac;
+        const volumeLitres=volumeTotal*100;
+        let volumeParFut=type==="30L"?30.1:20.1;
+        let futsLigne=0;
+        document.querySelectorAll('#ligneContainer input').forEach(cb=>{if(cb.checked)futsLigne+=parseInt(cb.value);});
+        const nbFutsTheorique=Math.ceil(volumeLitres/volumeParFut);
+        futsRestants=nbFutsTheorique-futsLigne;
+    }
+
+    const palettesRestantes=Math.ceil(futsRestants/futsParPalette);
+    const pilesRestantes=Math.ceil(palettesRestantes/palettesParPile);
+
+    document.getElementById("volumeTotal").innerText=volumeTotal.toFixed(2)+" hL";
+    document.getElementById("futsRestants").innerText=futsRestants;
+    document.getElementById("palettesRestantes").innerText=palettesRestantes;
+    document.getElementById("pilesRestantes").innerText=pilesRestantes;
+
+    const futsEl=document.getElementById("futsRestants");
+    if(futsRestants<0) futsEl.classList.add("negative");
+    else futsEl.classList.remove("negative");
+}
+
+function cocherToutes(){
+    document.querySelectorAll('#ligneContainer input').forEach(cb=>cb.checked=true);
+    calculer();
+}
+
+function resetLigne(){
+    document.querySelectorAll('#ligneContainer input').forEach(cb=>cb.checked=false);
+    calculer();
+}
+
+mettreAJourLigne();
+calculer();
+</script>
+
+</body>
+</html>
